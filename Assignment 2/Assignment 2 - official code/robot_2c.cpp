@@ -31,7 +31,7 @@ void Robot::control() {
         LED1(ON);
         LED2(OFF);
 
-        // 1. Referentieprofiel: Eerst 0.5s stilstand, daarna stap naar 5 rad/s
+        // 1. Referentieprofiel: Eerst 0.5s stilstand, daarna stap naar 7 rad/s
         if (tick < 50) {
             ref_velocity = 0.0; // Eerste 0.5s (50 ticks)
         } else if (tick < 750) {

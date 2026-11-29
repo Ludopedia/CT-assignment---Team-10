@@ -23,7 +23,7 @@ void Robot::control() {
   desired_velocity.Fill(0); //Initialize matrix with zeros
 
   // State estimation
-  if(StateEstimationEnabled()) {   // only do this if controller is enabled (triggered by pushing 'Button 1' in QRoboticsCenter)
+  if(StateEstimationEnabled()) {   // only do this if estimator is enabled (triggered by pushing 'Button 1' in QRoboticsCenter)
     // Correction step
     Matrix<1> distance_measurement;                                     // define a vector of length 1
     distance_measurement(0) = getFrontDistance();                       // front distance
@@ -35,21 +35,18 @@ void Robot::control() {
   if(controlEnabled()) {   // only do this if controller is enabled (triggered by pushing 'Button 0' in QRoboticsCenter)
 
     // UNCOMMENT AND COMPLETE LINES BELOW TO IMPLEMENT POSITION CONTROLLER
-    // float desired_position = readValue(0);      // use channel 0 to provide the constant position reference
-    // xref(0) = ? ;                               // transform desired_position to the state reference (make sure units are consistent)
-    // K(0) = ? ;                                  // state feedback gain K, to design
-    // desired_velocity = K * (xref - _xhat);      // calculate the state feedback signal, (i.e. the input for the velocity controller)
+    float desired_position = readValue(0);      // use channel 0 to provide the constant position reference
+    xref(0) = desired_position;                // transform desired_position to the state reference (make sure units are consistent) -> opletten negatief/positief
+    K(0) = 2.0 ;                                  // state feedback gain K, to design
+    desired_velocity = K * (xref - _xhat);      // calculate the state feedback signal, (i.e. the input for the velocity controller)
 
-    // // UNCOMMENT AND COMPLETE LINES BELOW TO IMPLEMENT VELOCITY CONTROLLER
-    // ...
-    // ...                                          // implement your velocity controller here (assignment 2), such that the motors track velocity v
-    // ...
-    // volt_A =
-    // volt_B =
+    // UNCOMMENT AND COMPLETE LINES BELOW TO IMPLEMENT VELOCITY CONTROLLER
+    ...
+    ...                                          // implement your velocity controller here (assignment 2), such that the motors track velocity v
+    ...
+    volt_A =
+    volt_B =
 
-    //// COMMENT OR REMOVE LINES BELOW ONCE YOU IMPLEMENT THE VELOCITY CONTROLLER
-    volt_A = 0.0;
-    volt_B = 0.0;
 
     // Send wheel speed command
     setVoltageMotorA(volt_A);
@@ -62,8 +59,8 @@ void Robot::control() {
     setVoltageMotorB(0.0);
   }
 
-  // Sate estimation
-  if(StateEstimationEnabled()) {   // only do this if controller is enabled (triggered by pushing 'Button 1' in QRoboticsCenter)
+  // State estimation
+  if(StateEstimationEnabled()) {   // only do this if estimator is enabled (triggered by pushing 'Button 1' in QRoboticsCenter)
     // Prediction step
     PredictionUpdate(desired_velocity, _xhat);                    // do the prediction step -> update _xhat
   }
@@ -89,9 +86,9 @@ void Robot::resetController(){
 }
 
 void Robot::resetStateEstimator() {
-  // // UNCOMMENT AND MODIFIES LINES BELOW TO IMPLEMENT THE RESET OF THE STATE ESTIMATOR
-  // // Initialize state estimate
-  // _xhat(0) = 0.0;     // Change this according to your experiments
+  // UNCOMMENT AND MODIFIES LINES BELOW TO IMPLEMENT THE RESET OF THE STATE ESTIMATOR
+  // Initialize state estimate
+  _xhat(0) = -0.15;     // Change this according to your experiments
 }
 
 bool Robot::controlEnabled() {
