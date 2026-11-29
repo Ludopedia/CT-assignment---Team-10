@@ -3,73 +3,89 @@
  *
  * This is a template to get you started with the implementation of the state estimation and state feedback control
  * on your own cart.
- *
+ * TODO: measure wheel radius and fill in the correct value in robot.h
  */
 
 #include "robot.h"
 
 bool Robot::init() {
-  MECOtron::init(); // Initialize the MECOtron
-
-  desired_velocity(0) = 0;
+  MECOtron::init();
+  desired_velocity.Fill(0);
+  _xhat(0) = -0.15f;   // 15 cm from wall (startup guess)
   return true;
 }
 
 void Robot::control() {
+  float volt_A = 0.0f;
+  float volt_B = 0.0f;
+  desired_velocity.Fill(0);
 
-  float volt_A = 0.0;
-  float volt_B = 0.0;
-  Matrix<1> desired_velocity; //control signal
-  desired_velocity.Fill(0); //Initialize matrix with zeros
-
-  // State estimation
-  if(StateEstimationEnabled()) {   // only do this if controller is enabled (triggered by pushing 'Button 1' in QRoboticsCenter)
-    // Correction step
-    Matrix<1> distance_measurement;                                     // define a vector of length 1
-    distance_measurement(0) = getFrontDistance();                       // front distance
-    CorrectionUpdate(distance_measurement, _xhat, _nu);     // do the correction step -> update _xhat, _nu
+  // --- State estimation: correction step ---
+  if (StateEstimationEnabled()) {
+    Matrix<1> distance_measurement;
+    distance_measurement(0) = getFrontDistance();
+    CorrectionUpdate(distance_measurement, _xhat, _nu);
   }
-  writeValue(8, _xhat(0)); // a posteriori state estimate
-  writeValue(9, _nu(0)); // innovation
+  writeValue(8, _xhat(0));
+  writeValue(9, _nu(0));
 
-  if(controlEnabled()) {   // only do this if controller is enabled (triggered by pushing 'Button 0' in QRoboticsCenter)
+  if (controlEnabled()) {
 
-    // UNCOMMENT AND COMPLETE LINES BELOW TO IMPLEMENT POSITION CONTROLLER
-    // float desired_position = readValue(0);      // use channel 0 to provide the constant position reference
-    // xref(0) = ? ;                               // transform desired_position to the state reference (make sure units are consistent)
-    // K(0) = ? ;                                  // state feedback gain K, to design
-    // desired_velocity = K * (xref - _xhat);      // calculate the state feedback signal, (i.e. the input for the velocity controller)
+    // --- Position controller (state feedback) ---
+    float desired_position = readValue(0);       // QRC input: positive distance
+    if (desired_position < 0.05f || desired_position > 0.3f) { // safeguard: limit desired position to [5cm, 30cm]
+      desired_position = 0.15f;
+    }
+    xref(0) = -desired_position;                 // internal state x is negative
+    K(0)    = 2.0f;                              // [1/s]
+    desired_velocity = K * (xref - _xhat);       // output in [m/s]
 
-    // // UNCOMMENT AND COMPLETE LINES BELOW TO IMPLEMENT VELOCITY CONTROLLER
-    // ...
-    // ...                                          // implement your velocity controller here (assignment 2), such that the motors track velocity v
-    // ...
-    // volt_A =
-    // volt_B =
+    // --- Velocity controller (PI per wheel) ---
+    float ref_vel_rad = desired_velocity(0) / WHEEL_RADIUS;  // [rad/s]
+    float speed_A = getSpeedMotorA();            // [rad/s]
+    float speed_B = getSpeedMotorB();            // [rad/s]
 
-    //// COMMENT OR REMOVE LINES BELOW ONCE YOU IMPLEMENT THE VELOCITY CONTROLLER
-    volt_A = 0.0;
-    volt_B = 0.0;
+    // Motor A
+    float error_A = ref_vel_rad - speed_A;
+    integral_error_A += error_A * TS;
+    volt_A = KP_A * error_A + (KP_A / TI_A) * integral_error_A;
+    if (volt_A > MAX_VOLTAGE) {
+      volt_A = MAX_VOLTAGE;
+      integral_error_A -= error_A * TS;
+    } else if (volt_A < -MAX_VOLTAGE) {
+      volt_A = -MAX_VOLTAGE;
+      integral_error_A -= error_A * TS;
+    }
 
-    // Send wheel speed command
+    // Motor B
+    float error_B = ref_vel_rad - speed_B;
+    integral_error_B += error_B * TS;
+    volt_B = KP_B * error_B + (KP_B / TI_B) * integral_error_B;
+    if (volt_B > MAX_VOLTAGE) {
+      volt_B = MAX_VOLTAGE;
+      integral_error_B -= error_B * TS;
+    } else if (volt_B < -MAX_VOLTAGE) {
+      volt_B = -MAX_VOLTAGE;
+      integral_error_B -= error_B * TS;
+    }
+
     setVoltageMotorA(volt_A);
     setVoltageMotorB(volt_B);
-  }
-  else                      // do nothing since control is disabled
-  {
-    desired_velocity(0) = 0.0;
-    setVoltageMotorA(0.0);
-    setVoltageMotorB(0.0);
+
+  } else {
+    desired_velocity(0) = 0.0f;
+    integral_error_A = 0.0f;
+    integral_error_B = 0.0f;
+    setVoltageMotorA(0.0f);
+    setVoltageMotorB(0.0f);
   }
 
-  // Sate estimation
-  if(StateEstimationEnabled()) {   // only do this if controller is enabled (triggered by pushing 'Button 1' in QRoboticsCenter)
-    // Prediction step
-    PredictionUpdate(desired_velocity, _xhat);                    // do the prediction step -> update _xhat
+  // --- State estimation: prediction step ---
+  if (StateEstimationEnabled()) {
+    PredictionUpdate(desired_velocity, _xhat);
   }
-  // writeValue(8, _xhat(0)); // a priori state estimate
-  
-  // Send useful outputs to QRC
+
+  // --- Send outputs to QRC ---
   writeValue(0, volt_A);
   writeValue(1, volt_B);
   writeValue(2, desired_velocity(0));
@@ -78,24 +94,19 @@ void Robot::control() {
   writeValue(5, getSpeedMotorA());
   writeValue(6, getSpeedMotorB());
   writeValue(7, getFrontDistance());
-
-
 }
 
-void Robot::resetController(){
-  // Set all errors and control signals in the memory back to 0
-  // ...
-  // ...
+void Robot::resetController() {
+  integral_error_A = 0.0f;
+  integral_error_B = 0.0f;
 }
 
 void Robot::resetStateEstimator() {
-  // // UNCOMMENT AND MODIFIES LINES BELOW TO IMPLEMENT THE RESET OF THE STATE ESTIMATOR
-  // // Initialize state estimate
-  // _xhat(0) = 0.0;     // Change this according to your experiments
+  _xhat(0) = -0.15f;   // Initial guess: 15 cm from wall
 }
 
 bool Robot::controlEnabled() {
-  return _button_states[0];       // The control is enabled if the state of button 0 is true
+  return _button_states[0];
 }
 
 bool Robot::StateEstimationEnabled() {
@@ -103,32 +114,28 @@ bool Robot::StateEstimationEnabled() {
 }
 
 void Robot::button0callback() {
-  if(toggleButton(0)) {           // Switches the state of button 0 and checks if the new state is true
+  if (toggleButton(0)) {
     resetController();
-    message("Controller reset and enabled.");    // Display a message in the status bar of QRoboticsCenter
-  }
-  else {
+    message("Controller reset and enabled.");
+  } else {
     message("Control disabled.");
   }
-  // button1callback();           // If you want to toggle the estimator together with the controller
 }
 
 void Robot::button1callback() {
-  if(toggleButton(1)){
-      resetStateEstimator();            // Reset the state estimator
-      message("State estimator reset and enabled.");
-  }
-  else
-  {
+  if (toggleButton(1)) {
+    resetStateEstimator();
+    message("State estimator reset and enabled.");
+  } else {
     message("State estimator disabled.");
   }
 }
 
 void Robot::button2callback() {
-    init();                         // Reset the MECOtron and reinitialize the Robot object
-    resetController();              // Reset the Controller
-    _button_states[0] = 0;
-    resetStateEstimator();            // Reset the state estimator
-    _button_states[1] = 0;
-    message("MECOtron reinitialized.");
+  init();
+  resetController();
+  _button_states[0] = 0;
+  resetStateEstimator();
+  _button_states[1] = 0;
+  message("MECOtron reinitialized.");
 }
