@@ -35,3 +35,5 @@ grid on;
 
 % --- Voeg deze regel toe om alle tekst in de figuur groter te maken ---
 set(findall(gcf, '-property', 'FontSize'), 'FontSize', 20);
+
+bandwidth(feedback(Dz*Gz, 1))

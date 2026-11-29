@@ -1,7 +1,7 @@
 clear all; close all; clc;
 
 Ts = 0.01;     % Sampletijd van de Arduino (10 ms = 100 Hz)
-PM = 45;       % Doel faserand (deg)
+PM = 55;       % Doel faserand (deg)
 APL = 15;      % Additional Phase Lag (deg)
 phi_target = -180 + PM + APL; % -120°
 
@@ -250,3 +250,74 @@ xlabel('Time [s]', 'FontSize', 50);
 ylabel('u_B [V]', 'FontSize', 50);
 legend('Simulated control signal', 'Measured control signal', 'Saturation limits', 'Location', 'Southeast', 'FontSize', 40);
 title('Motor input voltage (Motor B)', 'FontSize', 60);
+
+%% 6. VOLLEDIGE PRESTATIE-INFO & PM-SWEEP (ASSIGNMENT 2)
+bw_A = bandwidth(T_closed_A);
+bw_B = bandwidth(T_closed_B);
+
+info_sim_A = stepinfo(T_closed_A);
+info_sim_B = stepinfo(T_closed_B);
+
+% Zoek de eerste opgaande stap in ref_meas
+idx_step_start = find(diff(ref_meas) > 0.5, 1, 'first') + 1;
+idx_step_end   = find(diff(ref_meas(idx_step_start:end)) < -0.5, 1, 'first');
+if isempty(idx_step_end)
+    idx_step_end = length(ref_meas);
+else
+    idx_step_end = idx_step_start + idx_step_end - 1;
+end
+
+t_step = t_meas(idx_step_start:idx_step_end) - t_meas(idx_step_start);
+y_ref_step = ref_meas(idx_step_end);
+
+info_meas_A = stepinfo(speed_A(idx_step_start:idx_step_end), t_step, y_ref_step, ref_meas(idx_step_start-1));
+info_meas_B = stepinfo(speed_B(idx_step_start:idx_step_end), t_step, y_ref_step, ref_meas(idx_step_start-1));
+
+fprintf('\n=== GESLOTEN-LUS PRESTATIES (PM = %d deg, APL = %d deg) ===\n', PM, APL);
+fprintf('Motor A (sim)  -> PM = %.2f deg | GM = %.2f dB | wc = %.2f rad/s | BW = %.2f rad/s (%.2f Hz) | OS = %.2f %% | Tr = %.4f s | Ts(2%%) = %.4f s\n', ...
+    Pm_A, Gm_dB_A, Wcg_A, bw_A, bw_A/(2*pi), info_sim_A.Overshoot, info_sim_A.RiseTime, info_sim_A.SettlingTime);
+fprintf('Motor B (sim)  -> PM = %.2f deg | GM = %.2f dB | wc = %.2f rad/s | BW = %.2f rad/s (%.2f Hz) | OS = %.2f %% | Tr = %.4f s | Ts(2%%) = %.4f s\n', ...
+    Pm_B, Gm_dB_B, Wcg_B, bw_B, bw_B/(2*pi), info_sim_B.Overshoot, info_sim_B.RiseTime, info_sim_B.SettlingTime);
+fprintf('Motor A (meas) -> OS = %.2f %% | Tr = %.4f s | Ts(2%%) = %.4f s\n', ...
+    info_meas_A.Overshoot, info_meas_A.RiseTime, info_meas_A.SettlingTime);
+fprintf('Motor B (meas) -> OS = %.2f %% | Tr = %.4f s | Ts(2%%) = %.4f s\n', ...
+    info_meas_B.Overshoot, info_meas_B.RiseTime, info_meas_B.SettlingTime);
+
+PM_list = [45, 50, 55, 60, 65];
+motors_hz = {Hz_A, Hz_B};
+motor_names = {'Motor A', 'Motor B'};
+
+for m = 1:2
+    fprintf('\n=== PM-SWEEP %s (APL = %d deg) ===\n', motor_names{m}, APL);
+    for k = 1:length(PM_list)
+        pm_des = PM_list(k);
+        phi_tgt = -180 + pm_des + APL;
+
+        wc_tmp = fzero(@(w) rad2deg(angle(freqresp(motors_hz{m}, w))) - phi_tgt, 50);
+        Ti_tmp = tand(90 - APL) / wc_tmp;
+        Dz0_tmp = c2d((Ti_tmp*s + 1)/(Ti_tmp*s), Ts, 'ZOH');
+        Kp_tmp = 1 / abs(squeeze(freqresp(Dz0_tmp * motors_hz{m}, wc_tmp)));
+        Lz_tmp = Kp_tmp * Dz0_tmp * motors_hz{m};
+        Tc_tmp = feedback(Lz_tmp, 1);
+
+        [gm_tmp, pm_real, ~, wc_real] = margin(Lz_tmp);
+        bw_tmp = bandwidth(Tc_tmp);
+        st_tmp = stepinfo(Tc_tmp);
+
+        fprintf('PM_des = %2d deg -> wc = %5.2f rad/s | PM = %5.2f deg | GM = %4.2f dB | BW = %6.2f rad/s (%5.2f Hz) | OS = %5.2f %% | Tr = %.4f s | Ts(2%%) = %.4f s\n', ...
+            pm_des, wc_real, pm_real, 20*log10(gm_tmp), bw_tmp, bw_tmp/(2*pi), st_tmp.Overshoot, st_tmp.RiseTime, st_tmp.SettlingTime);
+    end
+end
+
+%% 
+
+
+figure;
+plot(t_step, speed_A(idx_step_start:idx_step_end), 'k-'); hold on;
+plot(t_step, ref_meas(idx_step_start:idx_step_end), 'k--');
+yline(y_ref_step * 1.02, 'k:');
+yline(y_ref_step * 0.98, 'k:');
+grid on;
+xlabel('Time in step window [s]');
+ylabel('\omega_A [rad/s]');
+title('Check step window & 2% settling band');
