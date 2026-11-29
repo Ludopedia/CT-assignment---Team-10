@@ -10,26 +10,46 @@
  *
  */
 
-#include "mecotron.h" // Include MECOTRON header
+#include "mecotron.h"          // Include MECOTRON header
 #include <BasicLinearAlgebra.h> // Include BasicLinearAlgebra to make matrix manipulations easier
-#include "state_estimator.h" // Include template to make state estimation implementation easier
+#include "state_estimator.h"    // Include template to make state estimation implementation easier
 
 class Robot : public MECOtron {
   private:
 
-    // Class variables
+    // ------------------------------------------------------------------
+    // Physical constants of the cart
+    // ------------------------------------------------------------------
+    static constexpr float WHEEL_RADIUS = 0.03f;   // [m]   <-- MEASURE ON YOUR CART
 
-    // Velocity controller
-    // ...
+    // ------------------------------------------------------------------
+    // Velocity PI controller parameters (Assignment 2)
+    // ------------------------------------------------------------------
+    static constexpr float KP_A        = 0.8581f;  // [-]
+    static constexpr float TI_A        = 0.0659f;  // [s]
+    static constexpr float KP_B        = 0.9090f;  // [-]
+    static constexpr float TI_B        = 0.0682f;  // [s]
+    static constexpr float TS          = 0.01f;    // [s] matches discrete-time model
+    static constexpr float MAX_VOLTAGE = 12.0f;    // [V]
 
+    // ------------------------------------------------------------------
+    // Velocity controller state (mutable)
+    // ------------------------------------------------------------------
+    float integral_error_A = 0.0;  // Integrator for Motor A
+    float integral_error_B = 0.0;  // Integrator for Motor B
+
+    // ------------------------------------------------------------------
     // State estimation
+    // ------------------------------------------------------------------
     Matrix<1> _xhat;      // state estimate vector
     Matrix<1> _nu;        // innovation vector
 
+    // ------------------------------------------------------------------
     // Position controller
-    Matrix<1> xref;       // reference state
-    Matrix<1,1> K;        // state feedback gain
-    Matrix<1> desired_velocity; //control signal
+    // ------------------------------------------------------------------
+    Matrix<1> xref;             // reference state
+    Matrix<1,1> K;              // state feedback gain
+    Matrix<1> desired_velocity; // control signal
 
   public:
     // Constructor
