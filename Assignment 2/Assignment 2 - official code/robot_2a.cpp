@@ -13,12 +13,12 @@ void Robot::control() {
     static float integral_error_B = 0.0;
     
     // PI-parameters Motor A (uit MATLAB)
-    const float Kp_A = 0.9587;  // Kp voor Motor A
-    const float Ti_A = 0.0617;  // Ti voor Motor A
+    const float Kp_A = 0.7605;  // Kp voor Motor A
+    const float Ti_A = 0.0870;  // Ti voor Motor A
 
     // PI-parameters Motor B (uit MATLAB)
-    const float Kp_B = 1.0140;  
-    const float Ti_B = 0.0640;  
+    const float Kp_B = 0.7886;  
+    const float Ti_B = 0.0914;  
 
     const float Ts = 0.01;         // 100Hz = 10ms sampletijd
     const float max_voltage = 12.0;
@@ -34,10 +34,10 @@ void Robot::control() {
         // 1. Referentieprofiel: Eerst 0.5s stilstand, daarna stap naar 7 rad/s
         if (tick < 50) {
             ref_velocity = 0.0; // Eerste 0.5s (50 ticks)
-        } else if (tick < 750) {
+        } else if (tick < 600) {
             ref_velocity = 7.0; // Daarna 7s lang naar 7 rad/s
         } else {
-            ref_velocity = 0.0; // Stop na 7 seconden
+            ref_velocity = 0.0; // Stop na 5.5 seconden
         }
 
         // 2. Metingen inlezen per motor

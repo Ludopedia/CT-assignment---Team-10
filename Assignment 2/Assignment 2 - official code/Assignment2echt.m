@@ -1,7 +1,7 @@
 clear all; close all; clc;
 
 Ts = 0.01;     % Sampletijd van de Arduino (10 ms = 100 Hz)
-PM = 55;       % Doel faserand [deg]
+PM = 80;       % Doel faserand [deg]
 APL = 15;      % Additional Phase Lag [deg] (binnen cursusrichtlijn 10-15 deg)
 phi_target = -180 + PM + APL; % -110 deg bij PM = 55, APL = 15
 
