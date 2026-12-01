@@ -3,7 +3,6 @@
  *
  * This is a template to get you started with the implementation of the state estimation and state feedback control
  * on your own cart.
- * TODO: measure wheel radius and fill in the correct value in robot.h
  */
 
 #include "robot.h"

@@ -13,12 +13,12 @@ void Robot::control() {
     static float integral_error_B = 0.0;
     
     // PI-parameters Motor A (uit MATLAB)
-    const float Kp_A = 0.8581;  // Kp voor Motor A
-    const float Ti_A = 0.0659;  // Ti voor Motor A
+    const float Kp_A = 0.7605;  // Kp voor Motor A
+    const float Ti_A = 0.0870;  // Ti voor Motor A
 
     // PI-parameters Motor B (uit MATLAB)
-    const float Kp_B = 0.9090;  
-    const float Ti_B = 0.0682;  
+    const float Kp_B = 0.7886;  
+    const float Ti_B = 0.0914;  
 
     const float Ts = 0.01;         // 100Hz = 10ms sampletijd
     const float max_voltage = 12.0;
