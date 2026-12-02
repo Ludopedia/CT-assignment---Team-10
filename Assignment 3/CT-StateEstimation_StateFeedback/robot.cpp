@@ -28,16 +28,26 @@ void Robot::control() {
   writeValue(8, _xhat(0));
   writeValue(9, _nu(0));
 
-  if (controlEnabled()) {
-
-    // --- Position controller (state feedback) ---
-    float desired_position = readValue(0);       // QRC input: positive distance
-    if (desired_position < 0.05f || desired_position > 0.3f) { // safeguard: limit desired position to [5cm, 30cm]
+    if (controlEnabled()) {
+    float desired_position = readValue(0);       
+    if (desired_position < 0.05f || desired_position > 0.3f) { 
       desired_position = 0.15f;
     }
-    xref(0) = -desired_position;                 // internal state x is negative
-    K(0)    = 2.0f;                              // [1/s]
-    desired_velocity = K * (xref - _xhat);       // output in [m/s]
+    xref(0) = -desired_position;                 
+
+    // Read K from QRC (ValueIn1). Default to 5.0 if empty/invalid.
+    float K_val = readValue(1);
+    if (K_val < 0.1f || K_val > 190.0f) {
+      K_val = 5.0f; 
+    }
+    K(0) = K_val;
+
+    // Direct measurement feedback: x_measured is negative
+    float x_measured = -getFrontDistance(); 
+    desired_velocity(0) = K(0) * (xref(0) - x_measured);
+
+    // --- Velocity controller (PI per wheel) ---
+    // ... leave the rest exactly as you have it
 
     // --- Velocity controller (PI per wheel) ---
     float ref_vel_rad = desired_velocity(0) / WHEEL_RADIUS;  // [rad/s]
