@@ -1,7 +1,7 @@
 clear all; close all; clc;
 
 Ts = 0.01;     % Sampletijd van de Arduino (10 ms = 100 Hz)
-PM = 45;       % Doel faserand (deg)
+PM = 80;       % Doel faserand (deg)
 APL = 15;      % Additional Phase Lag (deg)
 phi_target = -180 + PM + APL; % -120°
 
@@ -52,100 +52,10 @@ fprintf('=== DISCREET REGELAAR ONTWERP (Z-DOMAIN, Ts = 0.01s) ===\n');
 fprintf('Motor A -> w_c = %.4f rad/s, Ti = %.4f s, Kp = %.4f\n', w_c_A, Ti_A, K_A_gain);
 fprintf('Motor B -> w_c = %.4f rad/s, Ti = %.4f s, Kp = %.4f\n\n', w_c_B, Ti_B, K_B_gain);
 
-% %% 3. BODE PLOTS GENEREREN (Motor A & B)
-% % -------------------------------------------------------------------------
-% [Gm_A, Pm_A, Wcp_A, Wcg_A] = margin(L_z_A);
-% [Gm_B, Pm_B, Wcp_B, Wcg_B] = margin(L_z_B);
-% 
-% % Omrekenen van Gain Margin naar dB voor de titel
-% Gm_dB_A = 20*log10(Gm_A);
-% Gm_dB_B = 20*log10(Gm_B);
-% 
-% % --- Discrete bode plot motor A ---
-% figure('Units', 'centimeters', 'Position', [5 5 16 12]);
-% margin(L_z_A);
-% 
-% h_lines_A = findall(gcf, 'Type', 'line');
-% set(h_lines_A, 'Color', 'k', 'LineWidth', 1.5);
-% 
-% raw_ax = findall(gcf, 'Type', 'axes');
-% plot_ax_A = [];
-% for i = 1:length(raw_ax)
-%     pos = get(raw_ax(i), 'Position');
-%     if length(pos) == 4
-%         plot_ax_A(end+1) = raw_ax(i);
-%     end
-% end
-% 
-% % Sorteer de assen op verticale positie zonder dot-notatie
-% pos_y_A = zeros(length(plot_ax_A), 1);
-% for i = 1:length(plot_ax_A)
-%     p = get(plot_ax_A(i), 'Position');
-%     pos_y_A(i) = p(2);
-% end
-% [~, idx] = sort(pos_y_A, 'descend');
-% plot_ax_A = plot_ax_A(idx);
-% 
-% for i = 1:length(plot_ax_A)
-%     axes(plot_ax_A(i)); hold on;
-%     xlim([1 pi/Ts]);
-%     xline(Wcg_A, 'k--', 'LineWidth', 1.5);
-%     hold off;
-%     grid on;
-%     set(plot_ax_A(i), 'FontSize', 11);
-% end
-% 
-% ylabel(plot_ax_A(1), 'Magnitude', 'FontSize', 40, 'Color', 'k');
-% ylabel(plot_ax_A(2), 'Phase [^\circ]', 'FontSize', 40, 'Color', 'k');
-% xlabel(plot_ax_A(1), 'Frequency', 'FontSize', 40, 'Color', 'k');
-% 
-% title_str_A = sprintf('Bode diagram (Motor A) (PM = %.1f^\\circ, GM = %.1f dB, \\omega_c = %.1f rad/s)', Pm_A, Gm_dB_A, Wcg_A);
-% title(plot_ax_A(1), title_str_A, 'FontSize', 40, 'FontWeight', 'bold');
-% 
-% 
-% % --- Discrete bode plot motor B ---
-% figure('Units', 'centimeters', 'Position', [5 5 16 12]);
-% margin(L_z_B);
-% 
-% h_lines_B = findall(gcf, 'Type', 'line');
-% set(h_lines_B, 'Color', 'k', 'LineWidth', 1.5);
-% 
-% raw_ax = findall(gcf, 'Type', 'axes');
-% plot_ax_B = [];
-% for i = 1:length(raw_ax)
-%     pos = get(raw_ax(i), 'Position');
-%     if length(pos) == 4
-%         plot_ax_B(end+1) = raw_ax(i);
-%     end
-% end
-% 
-% pos_y_B = zeros(length(plot_ax_B), 1);
-% for i = 1:length(plot_ax_B)
-%     p = get(plot_ax_B(i), 'Position');
-%     pos_y_B(i) = p(2);
-% end
-% [~, idx] = sort(pos_y_B, 'descend');
-% plot_ax_B = plot_ax_B(idx);
-% 
-% for i = 1:length(plot_ax_B)
-%     axes(plot_ax_B(i)); hold on;
-%     xlim([1 pi/Ts]);
-%     xline(Wcg_B, 'k--', 'LineWidth', 1.5);
-%     hold off;
-%     grid on;
-%     set(plot_ax_B(i), 'FontSize', 11);
-% end
-% 
-% ylabel(plot_ax_B(1), 'Magnitude', 'FontSize', 40, 'Color', 'k');
-% ylabel(plot_ax_B(2), 'Phase [^\circ]', 'FontSize', 40, 'Color', 'k');
-% xlabel(plot_ax_B(1), 'Frequency', 'FontSize', 40, 'Color', 'k');
-% 
-% title_str_B = sprintf('Bode diagram (Motor B) (PM = %.1f^\\circ, GM = %.1f dB, \\omega_c = %.1f rad/s)', Pm_B, Gm_dB_B, Wcg_B);
-% title(plot_ax_B(1), title_str_B, 'FontSize', 40, 'FontWeight', 'bold');
 
 %% 4. QUESTION 2(b): SIMULATIE OP BASIS VAN EXPERIMENTELE DATA
 % -------------------------------------------------------------------------
-data = readmatrix('data_2b_bis.csv'); 
+data = readmatrix('data_2b.csv'); 
 
 % Lees de data in
 raw_time = data(:, 1);
@@ -155,11 +65,13 @@ speed_B  = data(:, 4);
 voltage_A = data(:, 5);
 voltage_B = data(:, 6);
 
+step_ms = 308090; %start of step in ms
 
 % GEFIXTE TIJDVECTOR: Maak een perfect zuivere tijdvector aan 
 % die exact even lang duurt als jullie experiment, met vaste stap Ts = 0.01s
 N_samples = length(raw_time);
 t_meas = (0:N_samples-1)' * Ts; 
+t_meas = t_meas;
 
 % Simulatie van het gesloten-loop systeem (Motor A)
 T_closed_A = feedback(Dz_A * Hz_A, 1);
@@ -176,7 +88,7 @@ T_control_B = feedback(Dz_B, Hz_B);
 [y_sim_B, ~] = lsim(T_closed_B, ref_meas, t_meas);
 [u_sim_B, ~] = lsim(T_control_B, ref_meas, t_meas);
 u_sat_B = max(min(u_sim_B, 12), -12);
-
+%step at 3.71s
 %% 5. FIGUREN GENEREREN VOOR HET VERSLAG (Simulatie + Echte Data)
 
 % --- Figuur 1: Stapresponsie (Simulatie vs Echte Meting) MOTOR A ---
@@ -186,7 +98,7 @@ plot(t_meas, y_sim_A, 'k-', 'LineWidth', 1.2);
 plot(t_meas, speed_A, 'k:', 'LineWidth', 1.0); 
 grid on;
 
-xlim([4 7]);
+xlim([0 3]);
 ylim([-1 11]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
@@ -197,7 +109,7 @@ title('Closed-loop velocity step response (Motor A)', 'FontSize', 10);
 exportgraphics(fig1, 'Images/stepresponse_A_b.png', 'Resolution', 600);
 
 
-% --- Figuur 2: Stapresponsie (Simulatie vs Echte Meting) MOTOR B ---
+%% --- Figuur 2: Stapresponsie (Simulatie vs Echte Meting) MOTOR B ---
 fig2 = figure('Units', 'centimeters', 'Position', [5 5 8 6]);
 plot(t_meas, ref_meas, 'k--', 'LineWidth', 1.2); hold on;
 plot(t_meas, y_sim_B, 'k-', 'LineWidth', 1.2);

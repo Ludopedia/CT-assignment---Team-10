@@ -1,7 +1,7 @@
 clear all; close all; clc;
 
 Ts = 0.01;     % Sampletijd van de Arduino (10 ms = 100 Hz)
-PM = 55;       % Doel faserand (deg)
+PM = 80;       % Doel faserand (deg)
 APL = 15;      % Additional Phase Lag (deg)
 phi_target = -180 + PM + APL; % -110°
 
@@ -155,6 +155,8 @@ speed_B  = data(:, 4);
 voltage_A = data(:, 5);
 voltage_B = data(:, 6);
 
+step_ms = 228880; %start of step in ms
+
 
 % GEFIXTE TIJDVECTOR: Maak een perfect zuivere tijdvector aan 
 % die exact even lang duurt als jullie experiment, met vaste stap Ts = 0.01s
@@ -291,77 +293,77 @@ title('Motor input voltage (Motor B)', 'FontSize', 10);
 
 exportgraphics(fig6, 'Images/controlsignal_B.png', 'Resolution', 600);
 
-% %% 5. FIGUREN GENEREREN VOOR HET VERSLAG (Simulatie + Echte Data)
-% 
-% % --- Figuur 1: Stapresponsie (Simulatie vs Echte Meting) MOTOR A ---
-% figure('Units', 'centimeters', 'Position', [5 5 16 10]);
-% plot(t_meas, ref_meas, 'k--', 'LineWidth', 2.5); hold on;
-% plot(t_meas, y_sim_A, 'k-', 'LineWidth', 3.0);
-% plot(t_meas, speed_A, 'k:', 'LineWidth', 1.0); % Echte meetdata Motor A
-% grid on;
-% xlabel('Time [s]', 'FontSize', 50);
-% ylabel('\omega_A [rad/s]', 'FontSize', 50);
-% legend('Reference', 'Simulated response', 'Measured response', 'Location', 'Northeast', 'FontSize', 40);
-% title('Closed-loop velocity step response (Motor A)', 'FontSize', 60);
-% 
-% % --- Figuur 2: Stapresponsie (Simulatie vs Echte Meting) MOTOR B ---
-% figure('Units', 'centimeters', 'Position', [5 5 16 10]);
-% plot(t_meas, ref_meas, 'k--', 'LineWidth', 2.5); hold on;
-% plot(t_meas, y_sim_B, 'k-', 'LineWidth', 3.0);
-% plot(t_meas, speed_B, 'k:', 'LineWidth', 1.0); % Echte meetdata Motor B
-% grid on;
-% xlabel('Time [s]', 'FontSize', 50);
-% ylabel('\omega_B [rad/s]', 'FontSize', 50);
-% legend('Reference', 'Simulated response', 'Measured response', 'Location', 'Southwest', 'FontSize', 40);
-% title('Closed-loop velocity step response (Motor B)', 'FontSize', 60);
-% 
-% % --- Figuur 3: Tracking Error MOTOR A ---
-% figure('Units', 'centimeters', 'Position', [5 5 16 8]);
-% e_meas_A = ref_meas - speed_A; % Experimentele tracking error
-% e_sim_A = ref_meas - y_sim_A;
-% plot(t_meas, e_meas_A, 'k--', 'LineWidth', 1.5);
-% hold on;
-% plot(t_meas, e_sim_A, 'k', 'LineWidth', 2);
-% grid on;
-% xlabel('Time [s]', 'FontSize', 50);
-% ylabel('e_A [rad/s]', 'FontSize', 50);
-% legend('Measured', 'Simulated', 'Location', 'Southwest', 'FontSize', 50);
-% title('Closed-loop tracking error (Motor A)', 'FontSize', 60);
-% 
-% % --- Figuur 4: Tracking Error MOTOR B ---
-% figure('Units', 'centimeters', 'Position', [5 5 16 8]);
-% e_meas_B = ref_meas - speed_B; % Experimentele tracking error
-% e_sim_B = ref_meas - y_sim_B;
-% plot(t_meas, e_meas_B, 'k--', 'LineWidth', 1.5);
-% hold on;
-% plot(t_meas, e_sim_B, 'k', 'LineWidth', 2);
-% grid on;
-% xlabel('Time [s]', 'FontSize', 50);
-% ylabel('e_B [rad/s]', 'FontSize', 50);
-% legend('Measured', 'Simulated', 'Location', 'Southwest', 'FontSize', 50);
-% title('Closed-loop tracking error (Motor B)', 'FontSize', 60);
-% 
-% % --- Figuur 5: Control Signal & Saturation MOTOR A ---
-% figure('Units', 'centimeters', 'Position', [5 5 16 9]);
-% plot(t_meas, u_sat_A, 'k-', 'LineWidth', 2.0); hold on; % De berekende stuurspanning (onder de limiet)
-% plot(t_meas, voltage_A, 'k:', 'LineWidth', 1.0); % De werkelijke gemeten spanning door de Arduino
-% yline(12, 'k-.', 'LineWidth', 1.5); % Bovengrens (+12V)
-% yline(-12, 'k-.', 'LineWidth', 1.5); % Ondergrens (-12V)
-% grid on;
-% xlabel('Time [s]', 'FontSize', 50);
-% ylabel('u_A [V]', 'FontSize', 50);
-% legend('Simulated control signal', 'Measured control signal', 'Saturation limits', 'Location', 'Southeast', 'FontSize', 40);
-% title('Motor input voltage (Motor A)', 'FontSize', 60);
-% 
-% % --- Figuur 6: Control Signal & Saturation MOTOR B ---
-% figure('Units', 'centimeters', 'Position', [5 5 16 9]);
-% plot(t_meas, u_sat_B, 'k-', 'LineWidth', 2.0); hold on; % De berekende stuurspanning (onder de limiet)
-% plot(t_meas, voltage_B, 'k:', 'LineWidth', 1.0); % De werkelijke gemeten spanning door de Arduino
-% yline(12, 'k-.', 'LineWidth', 1.5); % Bovengrens (+12V)
-% yline(-12, 'k-.', 'LineWidth', 1.5); % Ondergrens (-12V)
-% grid on;
-% xlabel('Time [s]', 'FontSize', 50);
-% ylabel('u_B [V]', 'FontSize', 50);
-% legend('Simulated control signal', 'Measured control signal', 'Saturation limits', 'Location', 'Southeast', 'FontSize', 40);
-% title('Motor input voltage (Motor B)', 'FontSize', 60);
+%% 5. FIGUREN GENEREREN VOOR HET VERSLAG (Simulatie + Echte Data)
+
+% --- Figuur 1: Stapresponsie (Simulatie vs Echte Meting) MOTOR A ---
+figure('Units', 'centimeters', 'Position', [5 5 16 10]);
+plot(t_meas, ref_meas, 'k--', 'LineWidth', 2.5); hold on;
+plot(t_meas, y_sim_A, 'k-', 'LineWidth', 3.0);
+plot(t_meas, speed_A, 'k:', 'LineWidth', 1.0); % Echte meetdata Motor A
+grid on;
+xlabel('Time [s]', 'FontSize', 50);
+ylabel('\omega_A [rad/s]', 'FontSize', 50);
+legend('Reference', 'Simulated response', 'Measured response', 'Location', 'Northeast', 'FontSize', 40);
+title('Closed-loop velocity step response (Motor A)', 'FontSize', 60);
+
+% --- Figuur 2: Stapresponsie (Simulatie vs Echte Meting) MOTOR B ---
+figure('Units', 'centimeters', 'Position', [5 5 16 10]);
+plot(t_meas, ref_meas, 'k--', 'LineWidth', 2.5); hold on;
+plot(t_meas, y_sim_B, 'k-', 'LineWidth', 3.0);
+plot(t_meas, speed_B, 'k:', 'LineWidth', 1.0); % Echte meetdata Motor B
+grid on;
+xlabel('Time [s]', 'FontSize', 50);
+ylabel('\omega_B [rad/s]', 'FontSize', 50);
+legend('Reference', 'Simulated response', 'Measured response', 'Location', 'Southwest', 'FontSize', 40);
+title('Closed-loop velocity step response (Motor B)', 'FontSize', 60);
+
+% --- Figuur 3: Tracking Error MOTOR A ---
+figure('Units', 'centimeters', 'Position', [5 5 16 8]);
+e_meas_A = ref_meas - speed_A; % Experimentele tracking error
+e_sim_A = ref_meas - y_sim_A;
+plot(t_meas, e_meas_A, 'k--', 'LineWidth', 1.5);
+hold on;
+plot(t_meas, e_sim_A, 'k', 'LineWidth', 2);
+grid on;
+xlabel('Time [s]', 'FontSize', 50);
+ylabel('e_A [rad/s]', 'FontSize', 50);
+legend('Measured', 'Simulated', 'Location', 'Southwest', 'FontSize', 50);
+title('Closed-loop tracking error (Motor A)', 'FontSize', 60);
+
+% --- Figuur 4: Tracking Error MOTOR B ---
+figure('Units', 'centimeters', 'Position', [5 5 16 8]);
+e_meas_B = ref_meas - speed_B; % Experimentele tracking error
+e_sim_B = ref_meas - y_sim_B;
+plot(t_meas, e_meas_B, 'k--', 'LineWidth', 1.5);
+hold on;
+plot(t_meas, e_sim_B, 'k', 'LineWidth', 2);
+grid on;
+xlabel('Time [s]', 'FontSize', 50);
+ylabel('e_B [rad/s]', 'FontSize', 50);
+legend('Measured', 'Simulated', 'Location', 'Southwest', 'FontSize', 50);
+title('Closed-loop tracking error (Motor B)', 'FontSize', 60);
+
+% --- Figuur 5: Control Signal & Saturation MOTOR A ---
+figure('Units', 'centimeters', 'Position', [5 5 16 9]);
+plot(t_meas, u_sat_A, 'k-', 'LineWidth', 2.0); hold on; % De berekende stuurspanning (onder de limiet)
+plot(t_meas, voltage_A, 'k:', 'LineWidth', 1.0); % De werkelijke gemeten spanning door de Arduino
+yline(12, 'k-.', 'LineWidth', 1.5); % Bovengrens (+12V)
+yline(-12, 'k-.', 'LineWidth', 1.5); % Ondergrens (-12V)
+grid on;
+xlabel('Time [s]', 'FontSize', 50);
+ylabel('u_A [V]', 'FontSize', 50);
+legend('Simulated control signal', 'Measured control signal', 'Saturation limits', 'Location', 'Southeast', 'FontSize', 40);
+title('Motor input voltage (Motor A)', 'FontSize', 60);
+
+% --- Figuur 6: Control Signal & Saturation MOTOR B ---
+figure('Units', 'centimeters', 'Position', [5 5 16 9]);
+plot(t_meas, u_sat_B, 'k-', 'LineWidth', 2.0); hold on; % De berekende stuurspanning (onder de limiet)
+plot(t_meas, voltage_B, 'k:', 'LineWidth', 1.0); % De werkelijke gemeten spanning door de Arduino
+yline(12, 'k-.', 'LineWidth', 1.5); % Bovengrens (+12V)
+yline(-12, 'k-.', 'LineWidth', 1.5); % Ondergrens (-12V)
+grid on;
+xlabel('Time [s]', 'FontSize', 50);
+ylabel('u_B [V]', 'FontSize', 50);
+legend('Simulated control signal', 'Measured control signal', 'Saturation limits', 'Location', 'Southeast', 'FontSize', 40);
+title('Motor input voltage (Motor B)', 'FontSize', 60);
 
