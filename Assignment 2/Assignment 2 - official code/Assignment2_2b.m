@@ -65,30 +65,30 @@ speed_B  = data(:, 4);
 voltage_A = data(:, 5);
 voltage_B = data(:, 6);
 
-step_ms = 308090; %start of step in ms
+step_ms = 308070; % start of step in ms
 
-% GEFIXTE TIJDVECTOR: Maak een perfect zuivere tijdvector aan 
-% die exact even lang duurt als jullie experiment, met vaste stap Ts = 0.01s
+% Time vector shifted so the step occurs at t = 0 s (independent of raw_time(1))
+t_meas = (raw_time - step_ms) / 1000;
+
+% Uniform time vector starting at 0 s for lsim
 N_samples = length(raw_time);
-t_meas = (0:N_samples-1)' * Ts; 
-t_meas = t_meas;
+t_sim = (0:N_samples-1)' * Ts;
 
 % Simulatie van het gesloten-loop systeem (Motor A)
 T_closed_A = feedback(Dz_A * Hz_A, 1);
 T_control_A = feedback(Dz_A, Hz_A);
 
-[y_sim_A, ~] = lsim(T_closed_A, ref_meas, t_meas);
-[u_sim_A, ~] = lsim(T_control_A, ref_meas, t_meas);
+[y_sim_A, ~] = lsim(T_closed_A, ref_meas, t_sim);
+[u_sim_A, ~] = lsim(T_control_A, ref_meas, t_sim);
 u_sat_A = max(min(u_sim_A, 12), -12);
 
 % Simulatie van het gesloten-loop systeem (Motor B)
 T_closed_B = feedback(Dz_B * Hz_B, 1);
 T_control_B = feedback(Dz_B, Hz_B);
 
-[y_sim_B, ~] = lsim(T_closed_B, ref_meas, t_meas);
-[u_sim_B, ~] = lsim(T_control_B, ref_meas, t_meas);
+[y_sim_B, ~] = lsim(T_closed_B, ref_meas, t_sim);
+[u_sim_B, ~] = lsim(T_control_B, ref_meas, t_sim);
 u_sat_B = max(min(u_sim_B, 12), -12);
-%step at 3.71s
 %% 5. FIGUREN GENEREREN VOOR HET VERSLAG (Simulatie + Echte Data)
 
 % --- Figuur 1: Stapresponsie (Simulatie vs Echte Meting) MOTOR A ---
@@ -98,7 +98,7 @@ plot(t_meas, y_sim_A, 'k-', 'LineWidth', 1.2);
 plot(t_meas, speed_A, 'k:', 'LineWidth', 1.0); 
 grid on;
 
-xlim([0 3]);
+xlim([-0.25 0.75]);
 ylim([-1 11]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
@@ -116,7 +116,7 @@ plot(t_meas, y_sim_B, 'k-', 'LineWidth', 1.2);
 plot(t_meas, speed_B, 'k:', 'LineWidth', 1.0); 
 grid on;
 
-xlim([4 7]);
+xlim([-0.25 0.75]);
 ylim([-1 11]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
@@ -135,7 +135,7 @@ plot(t_meas, e_meas_A, 'k--', 'LineWidth', 1.2); hold on;
 plot(t_meas, e_sim_A, 'k-', 'LineWidth', 1.2);
 grid on;
 
-xlim([4 7]);
+xlim([-0.25 0.75]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
 ylabel('e_A [rad/s]', 'FontSize', 10);
@@ -153,7 +153,7 @@ plot(t_meas, e_meas_B, 'k--', 'LineWidth', 1.2); hold on;
 plot(t_meas, e_sim_B, 'k-', 'LineWidth', 1.2);
 grid on;
 
-xlim([4 7]);
+xlim([-0.25 0.75]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
 ylabel('e_B [rad/s]', 'FontSize', 10);
@@ -171,7 +171,7 @@ yline(12, 'k-.', 'LineWidth', 1.0);
 %yline(-12, 'k-.', 'LineWidth', 1.0); 
 grid on;
 
-xlim([4 7]);
+xlim([-0.25 0.75]);
 ylim([-4 14]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
@@ -190,7 +190,7 @@ yline(12, 'k-.', 'LineWidth', 1.0);
 %yline(-12, 'k-.', 'LineWidth', 1.0); 
 grid on;
 
-xlim([4 7]);
+xlim([-0.25 0.75]);
 ylim([-4 14]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
@@ -209,7 +209,7 @@ plot(t_meas, y_sim_A, 'k-', 'LineWidth', 1.2);
 plot(t_meas, speed_A, 'k:', 'LineWidth', 1.0); 
 grid on;
 
-xlim([4 11]);
+xlim([-1 7]);
 ylim([-1 9]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
@@ -227,7 +227,7 @@ plot(t_meas, y_sim_B, 'k-', 'LineWidth', 1.2);
 plot(t_meas, speed_B, 'k:', 'LineWidth', 1.0); 
 grid on;
 
-xlim([4 11]);
+xlim([-1 7]);
 ylim([-1 9]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
@@ -246,7 +246,7 @@ plot(t_meas, e_meas_A, 'k--', 'LineWidth', 1.2); hold on;
 plot(t_meas, e_sim_A, 'k-', 'LineWidth', 1.2);
 grid on;
 
-xlim([4 11]);
+xlim([-1 7]);
 ylim([-4 8]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
@@ -265,7 +265,7 @@ plot(t_meas, e_meas_B, 'k--', 'LineWidth', 1.2); hold on;
 plot(t_meas, e_sim_B, 'k-', 'LineWidth', 1.2);
 grid on;
 
-xlim([4 11]);
+xlim([-1 7]);
 ylim([-4 8]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
@@ -284,7 +284,7 @@ yline(12, 'k-.', 'LineWidth', 1.0);
 yline(-12, 'k-.', 'LineWidth', 1.0); 
 grid on;
 
-xlim([4 11]);
+xlim([-1 7]);
 ylim([-4 14]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
@@ -303,7 +303,7 @@ yline(12, 'k-.', 'LineWidth', 1.0);
 yline(-12, 'k-.', 'LineWidth', 1.0); 
 grid on;
 
-xlim([4 11]);
+xlim([-1 7]);
 ylim([-4 14]);
 set(gca, 'FontSize', 9);
 xlabel('Time [s]', 'FontSize', 10);
