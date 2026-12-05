@@ -12,6 +12,7 @@
 
 #include "mecotron.h"          // Include MECOTRON header
 #include <BasicLinearAlgebra.h> // Include BasicLinearAlgebra to make matrix manipulations easier
+using namespace BLA;
 #include "state_estimator.h"    // Include template to make state estimation implementation easier
 
 class Robot : public MECOtron {
@@ -20,7 +21,7 @@ class Robot : public MECOtron {
     // ------------------------------------------------------------------
     // Physical constants of the cart
     // ------------------------------------------------------------------
-    static constexpr float WHEEL_RADIUS = 0.0325f;   // [m]   <-- MEASURE ON YOUR CART
+    static constexpr float WHEEL_RADIUS = 0.0325f;   // [m]   
 
     // ------------------------------------------------------------------
     // Velocity PI controller parameters (Assignment 2)
@@ -41,6 +42,7 @@ class Robot : public MECOtron {
     // ------------------------------------------------------------------
     // State estimation
     // ------------------------------------------------------------------
+    static constexpr float XHAT_INIT = -0.25f; // Initial guess [m]
     Matrix<1> _xhat;      // state estimate vector
     Matrix<1> _nu;        // innovation vector
 
@@ -69,6 +71,7 @@ class Robot : public MECOtron {
     void button0callback();
     void button1callback();
     void button2callback();
+    void button3callback();
 
 };
 

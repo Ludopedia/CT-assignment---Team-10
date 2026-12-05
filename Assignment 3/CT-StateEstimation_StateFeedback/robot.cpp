@@ -3,6 +3,29 @@
  *
  * This is a template to get you started with the implementation of the state estimation and state feedback control
  * on your own cart.
+ * 
+ * button0: enable/disable control
+ * button1: enable/disable state estimation
+ * button2: reinitialize the cart (reset controller and state estimator)
+ * button3: simultaneous start (reset and enable both state estimator and controller)
+ * 
+ * ValueIn0: desired position (m)
+ * ValueIn1: state feedback gain K (default 5.0)
+ * ValueIn2: estimator gain L (default -0.10)
+ * 
+ * ValueOut0: voltage motor A (V)
+ * ValueOut1: voltage motor B (V)
+ * ValueOut2: desired velocity (m/s)
+ * ValueOut3: position motor A (rad)
+ * ValueOut4: position motor B (rad)
+ * ValueOut5: speed motor A (rad/s)
+ * ValueOut6: speed motor B (rad/s)
+ * ValueOut7: front distance (m)
+ * 
+ * 3.2a: only pressing button1, wrong position estimation 
+ * 3.2b: only pressing button0, postion different from target
+ * 3.2c: pressing button3 for simultaneous start of estimator and controller (using _xhat)
+ * 
  */
 
 #include "robot.h"
@@ -10,7 +33,7 @@
 bool Robot::init() {
   MECOtron::init();
   desired_velocity.Fill(0);
-  _xhat(0) = -0.15f;   // 15 cm from wall (startup guess)
+  _xhat(0) = XHAT_INIT;   // Initial guess (startup guess)
   return true;
 }
 
@@ -18,17 +41,21 @@ void Robot::control() {
   float volt_A = 0.0f;
   float volt_B = 0.0f;
   desired_velocity.Fill(0);
+  float L_val = readValue(2); // Read L from QRC (ValueIn2). Default to -0.10 if empty/invalid.
+  if (L_val < -2.5f || L_val >= 0.0f) {
+    L_val = -0.10f; 
+  }
 
   // --- State estimation: correction step ---
   if (StateEstimationEnabled()) {
     Matrix<1> distance_measurement;
     distance_measurement(0) = getFrontDistance();
-    CorrectionUpdate(distance_measurement, _xhat, _nu);
+    CorrectionUpdate(distance_measurement, _xhat, _nu, L_val);
   }
   writeValue(8, _xhat(0));
   writeValue(9, _nu(0));
 
-    if (controlEnabled()) {
+  if (controlEnabled()) {
     float desired_position = readValue(0);       
     if (desired_position < 0.05f || desired_position > 0.3f) { 
       desired_position = 0.15f;
@@ -42,9 +69,12 @@ void Robot::control() {
     }
     K(0) = K_val;
 
-    // Direct measurement feedback: x_measured is negative
-    float x_measured = -getFrontDistance(); 
-    desired_velocity(0) = K(0) * (xref(0) - x_measured);
+    // [3.2b - commented out] Direct measurement feedback: x_measured is negative
+    // float x_measured = -getFrontDistance(); 
+    // desired_velocity(0) = K(0) * (xref(0) - x_measured);
+
+    // [3.2c] State estimate feedback: use estimated position _xhat(0)
+    desired_velocity(0) = K(0) * (xref(0) - _xhat(0));
 
     // --- Velocity controller (PI per wheel) ---
     // ... leave the rest exactly as you have it
@@ -111,7 +141,7 @@ void Robot::resetController() {
 }
 
 void Robot::resetStateEstimator() {
-  _xhat(0) = -0.15f;   // Initial guess: 15 cm from wall
+  _xhat(0) = XHAT_INIT;   // Initial guess
 }
 
 bool Robot::controlEnabled() {
@@ -147,4 +177,19 @@ void Robot::button2callback() {
   resetStateEstimator();
   _button_states[1] = 0;
   message("MECOtron reinitialized.");
+}
+
+void Robot::button3callback() {
+  if (toggleButton(3)) {
+    _button_states[1] = 1;
+    _button_states[0] = 1;
+    resetStateEstimator();
+    resetController();
+    message("Simultaneous start: estimator and controller reset and enabled.");
+  } else {
+    _button_states[0] = 0;
+    _button_states[1] = 0;
+    resetController();
+    message("Simultaneous stop: estimator and controller disabled.");
+  }
 }
