@@ -10,7 +10,7 @@
 
 namespace {
   // Pas deze wielradius [m] en PI-parameters aan op basis van jullie Assignment 2/3 code
-  const float r_wheel = 0.0325f;
+  const float WHEEL_RADIUS = 0.0325f;
 
   // Discrete PI-coëfficiënten uit Assignment 2 (Tustin, Ts = 0.01 s)
   const float KP_A = 0.7605f;
@@ -23,7 +23,9 @@ namespace {
 
   float integral_error_A = 0.0f;
   float integral_error_B = 0.0f;
-  
+
+  // Zet op false voor Question 3(d) "zonder wielencoder"
+  const bool USE_WHEEL_ENCODER = true;  
 }
 
 bool Robot::init() {
@@ -35,43 +37,42 @@ bool Robot::init() {
 
 void Robot::control() {
 
-  float volt_A = 0.0;
-  float volt_B = 0.0;
-  float desiredVelocityMotorA = 0.0;
-  float desiredVelocityMotorB = 0.0;
+  float volt_A = 0.0f;
+  float volt_B = 0.0f;
+  float desiredVelocityMotorA = 0.0f;
+  float desiredVelocityMotorB = 0.0f;
   Matrix<1> desiredVelocityCart;  // control signal
-  desiredVelocityCart.Fill(0); //Initialize matrix with zeros
+  desiredVelocityCart.Fill(0.0f); //Initialize matrix with zeros
   Matrix<2> measurements;
   measurements.Fill(0.0f); //zelf toegevoegd
 
-  // Kalman filtering - Correction step
+  // Kalman filtering - Correction step (Button 1)
   if(KalmanFilterEnabled()) { // only do this if Kalman Filter is enabled (triggered by pushing 'Button 1' in QRoboticsCenter)
-    // UNCOMMENT AND MODIFY LINES BELOW TO IMPLEMENT THE KALMAN FILTER
     // Correction step
-
-    measurements(0) = WHEEL_RADIUS * 0.5f * (getPositionMotorA() + getPositionMotorB()); //transform encoders measurement (getPositionMotorA() and getPositionMotorB()) to cart position measurement
+    float x_enc = WHEEL_RADIUS * 0.5f * (getPositionMotorA() + getPositionMotorB());
+    measurements(0) = USE_WHEEL_ENCODER ? x_enc : 0.0f; //transform encoders measurement (getPositionMotorA() and getPositionMotorB()) to cart position measurement
     measurements(1) = getPendulumAngle();
     CorrectionUpdate(measurements, _xhat, _Phat, _nu, _S);     // do the correction step -> update _xhat, _Phat, _nu, _S
 
-    // Useful outputs to QRC for assignment questions
-    writeValue(1, _xhat(0));
-    writeValue(2, _xhat(1));
-    writeValue(3, _xhat(2));
-    writeValue(3, _Phat(0,0));
-    writeValue(4, _Phat(1,0));
-    writeValue(4, _Phat(1,0));
-    writeValue(6, _Phat(1,1));
-    writeValue(7, _Phat(2,0));
-    writeValue(7, _Phat(2,1));
-    writeValue(9, _Phat(2,2));
-    writeValue(10, measurements(0));
-    writeValue(11, measurements(1));
+    // // Useful outputs to QRC for assignment questions
+    // writeValue(1, _xhat(0));
+    // writeValue(2, _xhat(1));
+    // writeValue(3, _xhat(2));
+    // writeValue(3, _Phat(0,0));
+    // writeValue(4, _Phat(1,0));
+    // writeValue(4, _Phat(1,0));
+    // writeValue(6, _Phat(1,1));
+    // writeValue(7, _Phat(2,0));
+    // writeValue(7, _Phat(2,1));
+    // writeValue(9, _Phat(2,2));
+    // writeValue(10, measurements(0));
+    // writeValue(11, measurements(1));
   }
 
-  if(controlEnabled()) {   // only do this if controller is enabled (triggered by pushing 'Button 0' in QRoboticsCenter)
+  if(controlEnabled()) {  // (Button 0) // only do this if controller is enabled (triggered by pushing 'Button 0' in QRoboticsCenter)
 
-    // EXPERIMENT 1 UNCOMMENT AND COMPLETE LINES BELOW TO IMPLEMENT THE FEEDFORWARD INPUTS (ASSIGNMENT 4.2, no state feedback here)
-    // COMMENT OR REMOVE LINES BELOW ONCE YOU IMPLEMENT THE POSITION STATE FEEDBACK CONTROLLER
+    // --- EXPERIMENT 1 (Question 3): Feedforward traject ---
+    // Zet hier // voor zodra je Experiment 2 (Question 4: LQR) start    
     // Compute the feedforward input of the cart
     // The feedforward is here returned by the built-in trajectory: trajectory.v()
     desiredVelocityCart(0) = trajectory.v();  //desired forward velocity of the cart (in m/s)
@@ -83,21 +84,22 @@ void Robot::control() {
     desiredVelocityMotorB = desiredVelocityCart(0) / WHEEL_RADIUS;       // calculate the angular velocity of the motor B using desiredVelocityCart
 
 
-    // //  EXPERIMENT 2 UNCOMMENT AND COMPLETE LINES BELOW TO IMPLEMENT POSITION CONTROLLER (ASSIGNMENT 4.4)
+    // //  --- EXPERIMENT 2 (Question 4): Position LQR + Feedforward ---
+    // // Haal // weg bij deze regels (en zet // bij desiredVelocityCart(0) = trajectory.v();)
     // // step reference in the desired pendulum mass position
     // Matrix<1> ref;
     // ref.Fill(0.0f);
     // ref(0)= readValue(0);         // r [m] - use channel 0 to provide the step reference
     //
     // // State feedback controller
-    // float arrayKfb[1][3] = { { 0.0f, 0.0f, 0.0f } }; // <-- Vul [K1, K2, K3] uit MATLAB dlqr in    // Matrix<1, 3> Kfb = arrayKfb;
+    // float arrayKfb[1][3] = { { 0.0f, 0.0f, 0.0f } }; // <-- Vul [K1, K2, K3] uit MATLAB dlqr in    
     //
     // // Compute feedback signal ufb = -Kfb*x
     // Matrix<1, 3> Kfb = arrayKfb;
     // Matrix<1> ufb = -Kfb * _xhat;
     //
     // // Feedforward controller
-    // float arrayKff[1][1] = { { 0.0f } };           // <-- Vul K1 uit MATLAB dlqr in    // Matrix<1> Kff = arrayKff;
+    // float arrayKff[1][1] = { { 0.0f } };           // <-- Vul K1 uit MATLAB dlqr in    
     // Matrix<1, 1> Kff = arrayKff;
     // Matrix<1> uff = Kff*ref;
     //
@@ -105,7 +107,7 @@ void Robot::control() {
     // desiredVelocityCart = uff(0) + ufb(0);  // desired forward velocity of the cart from the feedforward and state feedback controller
 
 
-    // UNCOMMENT AND COMPLETE LINES BELOW TO IMPLEMENT VELOCITY CONTROLLER
+    // VELOCITY CONTROLLER
     float speed_A = getSpeedMotorA();
     float speed_B = getSpeedMotorB();
 
@@ -142,21 +144,39 @@ void Robot::control() {
     setVoltageMotorB(0.0f);
   }
 
-  // Kalman filtering - Prediction step
+
+  // Kalman filtering - Prediction step (Button 1)
   if(KalmanFilterEnabled()) { // only do this if Kalman Filter is enabled (triggered by pushing 'Button 1' in QRoboticsCenter)
     // Prediction step
     PredictionUpdate(desiredVelocityCart, _xhat, _Phat);                    // do the prediction step -> update _xhat and _Phat
   }
 
-  // Send useful outputs to QRC
-  // to check functioning of trajectory and feedforward
-  writeValue(0, trajectory.v());
-  writeValue(1, trajectory.X());
-  writeValue(2, trajectory.hasMeasurements());
-  writeValue(3, getSpeedMotorA());
-  writeValue(4, getSpeedMotorB());
-  writeValue(5, volt_A);
-  writeValue(6, volt_B);
+
+  // Outputs naar QRC (unieke kanalen)
+  // Geef in QRC labels P11, P12, P13, P22, P23, P33, x1, x2, x3, y1, y2 aan kanalen 1..11
+  // zodat KalmanExperiment.createfromQRC45() ze direct kan inlezen.
+  writeValue(0,  desiredVelocityCart(0));
+  writeValue(1,  _Phat(0,0));
+  writeValue(2,  _Phat(0,1));
+  writeValue(3,  _Phat(0,2));
+  writeValue(4,  _Phat(1,1));
+  writeValue(5,  _Phat(1,2));
+  writeValue(6,  _Phat(2,2));
+  writeValue(7,  _xhat(0));
+  writeValue(8,  _xhat(1));
+  writeValue(9,  _xhat(2));
+  writeValue(10, measurements(0));
+  writeValue(11, measurements(1));
+
+  // // Send useful outputs to QRC
+  // // to check functioning of trajectory and feedforward
+  // writeValue(0, trajectory.v());
+  // writeValue(1, trajectory.X());
+  // writeValue(2, trajectory.hasMeasurements());
+  // writeValue(3, getSpeedMotorA());
+  // writeValue(4, getSpeedMotorB());
+  // writeValue(5, volt_A);
+  // writeValue(6, volt_B);
 
   // // Useful outputs to QRC for assignment questions
   // writeValue(1, _xhat(0));
@@ -196,8 +216,8 @@ void Robot::resetKalmanFilter() {
   _xhat(2) = 0.0f;
 
   // Reset innovation and its covariance matrix
-  _S.Fill(0);
-  _nu.Fill(0);
+  _S.Fill(0.0f);
+  _nu.Fill(0.0f);
 }
 
 bool Robot::controlEnabled() {
