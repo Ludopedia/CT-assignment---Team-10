@@ -4,7 +4,7 @@
 void PredictionUpdate(const Matrix<1> &u, Matrix<3> &xhat, Matrix<3,3> &Phat) {
   // UNCOMMENT AND COMPLETE LINES BELOW TO IMPLEMENT PredictionUpdate OF THE LINEAR KALMAN FILTER
   // Define useful constant
-  const float L = 0.135;      //Pendulum length [m]
+  const float L = 0.135f;      //Pendulum length [m]
   // const float c = ?;      //Damping coefficient [Nm/s]
   const float Ts = 0.01f;
   const float g = 9.81f;   //Gravitational acceleration [m/s^2]

@@ -23,8 +23,8 @@
  * ValueOut7: front distance (m)
  * 
  * 3.2a: only pressing button1, wrong position estimation 
- * 3.2b: only pressing button0, postion different from target
- * 3.2c: pressing button3 for simultaneous start of estimator and controller (using _xhat)
+ * 3.2b: only pressing button0, postion different from target + comment out [3.2c] part
+ * 3.2c: pressing button3 for simultaneous start of estimator and controller (using _xhat) + comment out [3.2b] part
  * 
  */
 
@@ -77,7 +77,6 @@ void Robot::control() {
     desired_velocity(0) = K(0) * (xref(0) - _xhat(0));
 
     // --- Velocity controller (PI per wheel) ---
-    // ... leave the rest exactly as you have it
 
     // --- Velocity controller (PI per wheel) ---
     float ref_vel_rad = desired_velocity(0) / WHEEL_RADIUS;  // [rad/s]
