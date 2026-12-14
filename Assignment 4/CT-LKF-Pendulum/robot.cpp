@@ -25,7 +25,7 @@ namespace {
   float integral_error_B = 0.0f;
 
   // Zet op false voor Question 3(d) "zonder wielencoder"
-  const bool USE_WHEEL_ENCODER = true;  
+  const bool USE_WHEEL_ENCODER = false;  
 }
 
 bool Robot::init() {

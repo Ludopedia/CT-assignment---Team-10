@@ -14,9 +14,9 @@ void PredictionUpdate(const Matrix<1> &u, Matrix<3> &xhat, Matrix<3,3> &Phat) {
   const float s_term = sinf(wn * Ts);
 
   // Tuning parameter (Q (procesruis covariantie))
-  float arrayQ[3][3]{ { 1e-8f,  0,  0},    //Provide here the element values of weight Q
-                      { 0,  1e-8f,  0},
-                      { 0,  0,  1e-7f}};
+  float arrayQ[3][3]{ { 1e-6f,  0,  0},    //Provide here the element values of weight Q
+                      { 0,  1e-6f,  0},
+                      { 0,  0,  1e-5f}};
 
   Matrix<3, 3> Q = arrayQ;
 
@@ -41,13 +41,17 @@ void PredictionUpdate(const Matrix<1> &u, Matrix<3> &xhat, Matrix<3,3> &Phat) {
 void CorrectionUpdate(const Matrix<2> &y, Matrix<3> &xhat, Matrix<3,3> &Phat, Matrix<2> &nu, Matrix<2,2> &S) {
   // UNCOMMENT AND COMPLETE LINES BELOW TO IMPLEMENT CorrectionUpdate OF THE LINEAR KALMAN FILTER
   // Tuning parameter (R (meetruis covariantie voor [x_meting, theta_meting]))
-  float arrayR[2][2]{{1e-6f, 0},    //Provide here the element values of weight R
-                     {0, 1e-5f}};
+  // float arrayR[2][2]{{1e-6f, 0},    //Provide here the element values of weight R
+                     //{0, 1e-5f}};
+     float arrayR[2][2] = { {1e9f, 0.0f}, //ZONDER WIELENCODER
+                       {0.0f, 1e-5f} };
   Matrix<2, 2> R = arrayR;
 
   // System C-matrix - Compute Jacobian of measurement equation
-  float arrayJh[2][3]{{1.0f, 0.0f, 0.0f}, //Provide here the element values of the Jacobian of measurement equation
-                      {0.0f, 1.0f, 0.0f}};
+  // float arrayJh[2][3]{{1.0f, 0.0f, 0.0f}, //Provide here the element values of the Jacobian of measurement equation
+                      //{0.0f, 1.0f, 0.0f}};
+     float arrayJh[2][3] = { {0.0f, 0.0f, 0.0f}, //ZONDER WIELENCODER
+                        {0.0f, 1.0f, 0.0f} };
   Matrix<2,3> Cd = arrayJh;
 
   // Evaluate measurement equation
