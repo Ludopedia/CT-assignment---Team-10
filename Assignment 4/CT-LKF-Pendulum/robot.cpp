@@ -26,6 +26,10 @@ namespace {
 
   // Zet op false voor Question 3(d) "zonder wielencoder"
   const bool USE_WHEEL_ENCODER = true;  
+
+  // [SAT-TEST] Tijdelijke variabelen om saturatie te meten (verwijder of commenteer na test)
+  float sat_test_volt_A = 0.0f;
+  float sat_test_flag = 0.0f;
 }
 
 bool Robot::init() {
@@ -119,6 +123,13 @@ void Robot::control() {
 
     setVoltageMotorA(volt_A);
     setVoltageMotorB(volt_B);
+
+    // [SAT-TEST START] ---
+    sat_test_volt_A = volt_A;
+    bool sat_A = (volt_A >= MAX_VOLTAGE - 1e-4f) || (volt_A <= -MAX_VOLTAGE + 1e-4f);
+    bool sat_B = (volt_B >= MAX_VOLTAGE - 1e-4f) || (volt_B <= -MAX_VOLTAGE + 1e-4f);
+    sat_test_flag = (sat_A || sat_B) ? 1.0f : 0.0f;
+    // [SAT-TEST END] -----
   }
   else {
     desiredVelocityCart(0) = 0.0f;
@@ -138,8 +149,8 @@ void Robot::control() {
 
   // Outputs naar QRC (unieke kanalen)
   writeValue(0,  desiredVelocityCart(0));
-  writeValue(1,  _Phat(0,0));
-  writeValue(2,  _Phat(0,1));
+  writeValue(1,  sat_test_volt_A); // [SAT-TEST] origineel: _Phat(0,0);
+  writeValue(2,  sat_test_flag);   // [SAT-TEST] origineel: _Phat(0,1);
   writeValue(3,  _Phat(0,2));
   writeValue(4,  _Phat(1,1));
   writeValue(5,  _Phat(1,2));

@@ -1,109 +1,82 @@
-%% QUESTION 3(c) - Plot de 3 toestanden voor verschillende Q/R runs
+%% QUESTION 3(c) - 3 aparte figuren (1 per toestand) voor 4 Q/R combinaties
 clear; clc; close all;
-
-% --- 1. VUL HIER DE BESTANDSNAMEN IN ---
-filenames = {
-    'q3c - run 1.csv';
-    'q3c - run 2.csv';
-    'q3c - run 3.csv';
-    'q3c - run 4.csv'
-};
-n_exp = length(filenames);
-
-t_all = cell(1, n_exp);
-x_all = cell(1, n_exp);
 
 if ~exist('Images', 'dir')
     mkdir('Images');
 end
 
-for i = 1:n_exp
-    file = filenames{i};
-    
-    % Check of het bestand bestaat
-    if ~isfile(file)
-        warning(['Bestand niet gevonden: ', file, '. Deze run wordt overgeslagen.']);
-        continue;
-    end
-    
-    % --- 2. LEES HEADER OM KOLOMMEN TE VINDEN ---
-    fid = fopen(file, 'r');
-    header_line = fgetl(fid);
-    fclose(fid);
-    
-    % Splits de header op komma's
-    headers = strsplit(header_line, ',');
-    
-    % Zoek de indices van x1, x2, en x3
-    col_x     = find(strcmp(headers, 'x1'));
-    col_theta = find(strcmp(headers, 'x2'));
-    col_xi3   = find(strcmp(headers, 'x3'));
-    
-    % Fallback: als de header niet klopt, gebruik de hardcoded indices
-    % voor de 13-kolommen CSV (zoals q3c - run 1.csv)
-    if isempty(col_x),     col_x = 9;  end
-    if isempty(col_theta), col_theta = 10; end
-    if isempty(col_xi3),   col_xi3 = 11; end
-    
-    % Data inlezen
-    data_raw = readmatrix(file);
-    data = data_raw(~isnan(data_raw(:, 1)), :);
-    
-    % --- 3. ROBUUSTE STAP-DETECTIE ---
-    % We zoeken de eerste keer dat de pendulum velocity (xi3) afwijkt van 0
-    idx_start = find(abs(data(:, col_xi3)) > 0.01, 1, 'first');
+csv_files = { ...
+    'q3c - run 1.csv', ...
+    'q3c - run 2.csv', ...
+    'q3c - run 3.csv', ...
+    'q3c - run 4.csv' ...
+};
+
+labels = { ...
+    'Run 1: $\mathbf{Q}=\mathrm{diag}(10^{-8},10^{-8},10^{-7}),\ \mathbf{R}=\mathrm{diag}(10^{-6},10^{-5})$', ...
+    'Run 2: $\mathbf{Q}=\mathrm{diag}(10^{-6},10^{-6},10^{-5}),\ \mathbf{R}=\mathrm{diag}(10^{-6},10^{-5})$', ...
+    'Run 3: $\mathbf{Q}=\mathrm{diag}(10^{-5},10^{-5},10^{-4}),\ \mathbf{R}=\mathrm{diag}(10^{-6},10^{-5})$', ...
+    'Run 4: $\mathbf{Q}=\mathrm{diag}(10^{-2},10^{-2},10^{-1}),\ \mathbf{R}=\mathrm{diag}(10^{-6},10^{-5})$' ...
+};
+
+line_styles = {'-', '--', ':', '-.'};
+line_colors = {[0 0 0], [0.25 0.25 0.25], [0 0 0], [0.4 0.4 0.4]};
+
+state_titles = { ...
+    'Estimated cart position $\hat{x}(t)$', ...
+    'Estimated pendulum angle $\hat{\theta}(t)$', ...
+    'Estimated pendulum mass velocity $\hat{\xi}_3(t)$' ...
+};
+y_labels = {'$\hat{x}\ [\mathrm{m}]$', '$\hat{\theta}\ [\mathrm{rad}]$', '$\hat{\xi}_3\ [\mathrm{m/s}]$'};
+out_files = {'Images/lkf_qr_x.png', 'Images/lkf_qr_theta.png', 'Images/lkf_qr_xi3.png'};
+
+% Lees alle runs in en lijn ze exact uit op het snelheidscommando v (kolom 2)
+runs = cell(1, numel(csv_files));
+for i = 1:numel(csv_files)
+    raw = readmatrix(csv_files{i});
+    raw = raw(~isnan(raw(:, 1)), :);
+    t_raw = (raw(:, 1) - raw(1, 1)) / 1000;
+    v_cmd = raw(:, 2);              % kolom 2 = snelheidsprofiel v [m/s]
+    x_mat = raw(:, [9, 10, 11]);    % kolommen: 9=x1, 10=x2, 11=x3
+
+    % Exact startmoment van het trapeziumprofiel
+    idx_start = find(abs(v_cmd) > 1e-3, 1, 'first');
     if isempty(idx_start)
         idx_start = 1;
-    else
-        % Neem 10 samples marge voor de stap om het begin te laten zien
-        idx_start = max(1, idx_start - 10);
     end
-    
-    data_cropped = data(idx_start:end, :);
-    
-    % Tijd in SECONDEN en start op 0
-    t_all{i} = (data_cropped(:, 1) - data_cropped(1, 1)) / 1000;
-    
-    % Pak de states
-    x_all{i} = data_cropped(:, [col_x, col_theta, col_xi3])';
+
+    % Trek eventuele kleine offset op x1 voor de start gelijk naar 0 m
+    x_mat(:, 1) = x_mat(:, 1) - x_mat(idx_start, 1);
+
+    % Schuif tijd zo dat het trapeziumprofiel exact op t = 0.2 s start
+    t = t_raw - t_raw(idx_start) + 0.2;
+
+    keep = (t >= 0) & (t <= 7.0);
+    runs{i}.t = t(keep);
+    runs{i}.x = x_mat(keep, :);
 end
 
-% --- 4. PLOTTING ---
-lijnstijl    = {'-', '--', ':', '-.'};
-namen_y      = {'x [m]', '\theta [rad]', '\xi_3 [m/s]'};
-namen_titles = {'Cart position', 'Pendulum angle', 'Pendulum mass velocity'};
-
-fig = figure('Units', 'centimeters', 'Position', [5 5 16 18]);
-
+% Maak 3 afzonderlijke figuren (1 per toestand)
 for s = 1:3
-    subplot(3, 1, s);
-    hold on; grid on;
-    
-    max_time = 0;
-    for i = 1:n_exp
-        if isempty(t_all{i}), continue; end
-        
-        plot(t_all{i}, x_all{i}(s, :), 'k', 'LineStyle', lijnstijl{i}, ...
-             'LineWidth', 1.2, 'DisplayName', ['Q/R run ' num2str(i)]);
-         
-        max_time = max(max_time, t_all{i}(end));
+    fig = figure('Color', 'w', 'Position', [100 + 30*s, 100 + 30*s, 1060, 410]);
+    ax = axes(fig);
+    hold(ax, 'on'); grid(ax, 'on'); box(ax, 'on');
+
+    for i = 1:numel(runs)
+        plot(ax, runs{i}.t, runs{i}.x(:, s), ...
+            'Color', line_colors{i}, 'LineStyle', line_styles{i}, 'LineWidth', 1.4, ...
+            'DisplayName', labels{i});
     end
-    
-    ylabel(namen_y{s}, 'FontSize', 10);
-    title(namen_titles{s}, 'FontSize', 11);
-    set(gca, 'FontSize', 9);
-    
-    if s == 1
-        legend('Location', 'best', 'FontSize', 8, 'Box', 'off');
-    end
-    
-    if max_time > 0
-        xlim([0, max_time]);
-    end
+
+    xlim(ax, [0, 7.0]);
+    ax.FontSize = 30;
+    ylabel(ax, y_labels{s}, 'Interpreter', 'latex', 'FontSize', 30);
+    xlabel(ax, 'Time $t\ [\mathrm{s}]$', 'Interpreter', 'latex', 'FontSize', 30);
+    title(ax, state_titles{s}, 'Interpreter', 'latex', 'FontSize', 40);
+    lgd = legend(ax, 'Location', 'northoutside', 'Interpreter', 'latex', 'FontSize', 20, 'NumColumns', 2);
+    lgd.Box = 'on';
+    disableDefaultInteractivity(ax);
+
+    exportgraphics(fig, out_files{s}, 'Resolution', 300);
+    disp(['Opgeslagen: ' out_files{s}]);
 end
-
-xlabel('Time [s]', 'FontSize', 10);
-
-% Export de figuur
-exportgraphics(fig, 'Images/lkf_qr_tuning.png', 'Resolution', 600);
-disp('Figuur opgeslagen als Images/lkf_qr_tuning.png');
