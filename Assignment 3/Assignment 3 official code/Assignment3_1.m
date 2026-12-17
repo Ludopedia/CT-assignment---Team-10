@@ -99,7 +99,7 @@ end
 xlim(ax_main, [0 2.5]); ylim(ax_main, [0.08 0.27]);
 set(ax_main, 'FontSize', 10);
 xlabel(ax_main, 'Time [s]', 'FontSize', 15);
-ylabel(ax_main, 'Measured distance y[k] [m]', 'FontSize', 15);
+ylabel(ax_main, 'Simulated distance y[k] [m]', 'FontSize', 15);
 title(ax_main, 'Closed-loop step response for varying K', 'FontSize', 20, 'FontWeight', 'bold');
 legend(ax_main, 'Location', 'Southeast', 'FontSize', 10);
 

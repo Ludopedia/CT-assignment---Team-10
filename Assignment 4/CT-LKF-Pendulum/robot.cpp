@@ -48,7 +48,7 @@ void Robot::control() {
   Matrix<1> desiredVelocityCart;  // control signal
   desiredVelocityCart.Fill(0.0f); //Initialize matrix with zeros
   Matrix<2> measurements;
-  measurements.Fill(0.0f); //zelf toegevoegd
+  measurements.Fill(0.0f); 
 
   // Kalman filtering - Correction step (Button 1)
   if(KalmanFilterEnabled()) { // only do this if Kalman Filter is enabled (triggered by pushing 'Button 1' in QRoboticsCenter)

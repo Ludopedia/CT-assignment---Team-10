@@ -92,33 +92,40 @@ fprintf('a1 = %.4f, b1 = %.4f => tau = %.4fs, K = %.4f\n\n', a1, b1, tau_unfilt,
 
 omega_sim_unfilt = lsim(sys_unfilt, u_t, t);
 
-figure(3); hold on;
-sgtitle('Model Validation (Motor B) – Unfiltered Model', 'Fontsize', 50);
-ax1 = subplot(3,1,1);
-plot(t, omega_B, 'k', 'LineWidth', 1); hold on;
-plot(t, omega_sim_unfilt, 'k--', 'LineWidth', 1.5);
-legend('Empirical', 'Estimated', 'Location', 'SouthEast', 'Fontsize', 20);
-xlabel('Time [s]', 'Fontsize', 30); ylabel('\omega_A [rad/s]', 'Fontsize', 30); axis tight; grid on;
-ax1.FontSize = 30;
+% Validation plot - Unfiltered Model (Motor B)
+fig_u_B = figure('Units', 'centimeters', 'Position', [2 2 16 9.5]);
+tlo_u_B = tiledlayout(fig_u_B, 3, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-% Zoom in op 1 transiënt (bijv. rond t=1.9 tot t=2.5)
-ax2 = subplot(3,1,2);
-plot(t, omega_B, 'k', 'LineWidth', 1); hold on;
-plot(t, omega_sim_unfilt, 'k--', 'LineWidth', 1.5);
-xlim([1.9 2.5]);
-legend('Empirical', 'Estimated', 'Location', 'SouthEast', 'Fontsize', 20);
-xlabel('Time [s]', 'Fontsize', 40); ylabel('\omega_A [rad/s]', 'Fontsize', 40); grid on; title('Zoom on transition', 'Fontsize', 40);
-grid on;
-ax2.FontSize = 30;
+% Subplot 1: Volledige reeks (0-10 s)
+ax1 = nexttile(tlo_u_B);
+plot(t, omega_B, 'k-', 'LineWidth', 1.0); hold on;
+plot(t, omega_sim_unfilt, 'k--', 'LineWidth', 1.2);
+title('Model Validation (Motor B) - Unfiltered Model', 'FontSize', 10, 'FontWeight', 'bold');
+ylabel('\omega_B [rad/s]', 'FontSize', 9);
+xlim([0 10]); ylim([-0.5 11.5]); grid on;
+legend(ax1, {'Empirical', 'Estimated'}, 'Location', 'southeast', 'FontSize', 8);
+ax1.XTickLabel = []; ax1.FontSize = 8;
 
+% Subplot 2: Zoom op transitie
+ax2 = nexttile(tlo_u_B);
+plot(t, omega_B, 'k-', 'LineWidth', 1.1); hold on;
+plot(t, omega_sim_unfilt, 'k--', 'LineWidth', 1.4);
+ylabel('\omega_B [rad/s]', 'FontSize', 9);
+xlim([1.95 2.35]); ylim([-0.5 11.5]); grid on;
+legend(ax2, {'Empirical', 'Estimated'}, 'Location', 'southeast', 'FontSize', 8);
+ax2.FontSize = 8;
 
-% Residual Errors
-ax3 = subplot(3,1,3);
-plot(t, omega_B - omega_sim_unfilt, 'k', 'LineWidth', 1); hold on;
-legend('Error', 'Fontsize', 20);
-xlabel('Time [s]', 'Fontsize', 30); ylabel('Error [rad/s]', 'Fontsize', 30); axis tight; grid on;
-ax3.FontSize = 30;
+% Subplot 3: Foutsignaal
+ax3 = nexttile(tlo_u_B);
+plot(t, omega_B - omega_sim_unfilt, 'k-', 'LineWidth', 0.9);
+xlabel('Time [s]', 'FontSize', 9);
+ylabel('Error [rad/s]', 'FontSize', 9);
+xlim([0 10]); ylim([-2 2]); grid on;
+legend(ax3, {'Error'}, 'Location', 'southeast', 'FontSize', 8);
+ax3.FontSize = 8;
 
+if ~exist('Images', 'dir'), mkdir('Images'); end
+exportgraphics(fig_u_B, fullfile('Images', 'mod_val_unfilt_B.png'), 'Resolution', 300);
 
 %% 4. LLS with Low-Pass Filter , Sanathanan Koerner (filtered models)
 % -------------------------------------------------------------------------
@@ -191,42 +198,45 @@ fprintf('RMSE (Ongefilterd) = %.4f rad/s\n', RMSE_unfilt);
 fprintf('RMSE (Filtered)    = %.4f rad/s\n', RMSE_both);
 fprintf('RMSE (SK model)    = %.4f rad/s\n\n', RMSE_sk);
 
+% Validation plot - Filtered & SK Models (Motor B)
+fig_f_B = figure('Units', 'centimeters', 'Position', [2 2 16 9.5]);
+tlo_f_B = tiledlayout(fig_f_B, 3, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-%% 5. validation & comparison plots 
-% -------------------------------------------------------------------------
-figure('Name', 'Model Validation - Filtered & SK Comparison', 'Position', [200 200 900 800]);
-sgtitle('Model Validation (Motor B) – Filtered Models', 'FontSize', 50);
-
-% Subplot 1: Overzicht
-ax1 = subplot(3,1,1);
-plot(t, omega_B, 'k', 'LineWidth', 1); hold on;
+% Subplot 1: Volledige reeks (0-10 s)
+ax1 = nexttile(tlo_f_B);
+plot(t, omega_B, 'k-', 'LineWidth', 1.0); hold on;
 plot(t, omega_sim_unfilt, 'k--', 'LineWidth', 1.2);
-plot(t, omega_sim_both, 'k:', 'LineWidth', 1.5);
-plot(t, omega_sim_sk, 'k-.', 'LineWidth', 1.5);
-legend('Empirical', 'Unfiltered model', 'Low-pass filter model', 'SK model', 'Location', 'SouthEast', 'FontSize', 20);
-xlabel('Time [s]', 'FontSize', 30); ylabel('\omega_B [rad/s]', 'FontSize', 30); axis tight; grid on;
-ax1.FontSize = 30;
+plot(t, omega_sim_both, 'k:', 'LineWidth', 1.3);
+plot(t, omega_sim_sk, 'k-.', 'LineWidth', 1.2);
+title('Model Validation (Motor B) - Filtered Models', 'FontSize', 10, 'FontWeight', 'bold');
+ylabel('\omega_B [rad/s]', 'FontSize', 9);
+xlim([0 10]); ylim([-0.5 11.5]); grid on;
+legend(ax1, {'Empirical', 'Unfiltered', 'Low-pass', 'SK'}, 'Location', 'southeast', 'FontSize', 8);
+ax1.XTickLabel = []; ax1.FontSize = 8;
 
-% Subplot 2: Zoom 
-ax2 = subplot(3,1,2);
-plot(t, omega_B, 'k', 'LineWidth', 1); hold on;
-plot(t, omega_sim_unfilt, 'k--', 'LineWidth', 1.2);
+% Subplot 2: Zoom op transitie
+ax2 = nexttile(tlo_f_B);
+plot(t, omega_B, 'k-', 'LineWidth', 1.1); hold on;
+plot(t, omega_sim_unfilt, 'k--', 'LineWidth', 1.4);
 plot(t, omega_sim_both, 'k:', 'LineWidth', 1.5);
-plot(t, omega_sim_sk, 'k-.', 'LineWidth', 1.5);
-xlim([1.9 2.5]);
-legend('Empirical', 'Unfiltered model', 'Low-pass filter model', 'SK model', 'Location', 'SouthEast', 'FontSize', 20);
-xlabel('Time [s]', 'FontSize', 30); ylabel('\omega_B [rad/s]', 'FontSize', 30); grid on; title('Zoom on transition', 'FontSize', 40);
-grid on;
-ax2.FontSize = 30;
+plot(t, omega_sim_sk, 'k-.', 'LineWidth', 1.4);
+ylabel('\omega_B [rad/s]', 'FontSize', 9);
+xlim([1.95 2.35]); ylim([-0.5 11.5]); grid on;
+legend(ax2, {'Empirical', 'Unfiltered', 'Low-pass', 'SK'}, 'Location', 'southeast', 'FontSize', 8);
+ax2.FontSize = 8;
 
-% Subplot 3: Fouten 
-ax3 = subplot(3,1,3);
-plot(t, omega_B - omega_sim_unfilt, 'k--', 'LineWidth', 1); hold on;
-plot(t, omega_B - omega_sim_both, 'k:', 'LineWidth', 1.3);
-plot(t, omega_B - omega_sim_sk, 'k-.', 'LineWidth', 1.3);
-legend('Error unfiltered', 'Error low-pass filter', 'Error SK model', 'FontSize', 20);
-xlabel('Time [s]', 'FontSize', 30); ylabel('Error [rad/s]', 'FontSize', 30); axis tight; grid on;
-ax3.FontSize = 30;
+% Subplot 3: Foutsignalen
+ax3 = nexttile(tlo_f_B);
+plot(t, omega_B - omega_sim_unfilt, 'k--', 'LineWidth', 0.9); hold on;
+plot(t, omega_B - omega_sim_both, 'k:', 'LineWidth', 1.1);
+plot(t, omega_B - omega_sim_sk, 'k-.', 'LineWidth', 0.9);
+xlabel('Time [s]', 'FontSize', 9);
+ylabel('Error [rad/s]', 'FontSize', 9);
+xlim([0 10]); ylim([-2.2 2.2]); grid on;
+legend(ax3, {'Error unfiltered', 'Error low-pass', 'Error SK'}, 'Location', 'southeast', 'FontSize', 8);
+ax3.FontSize = 8;
+
+exportgraphics(fig_f_B, fullfile('Images', 'mod_val_filt_B.png'), 'Resolution', 300);
 
 %% 6. input filter comparison plots
 % -------------------------------------------------------------------------
