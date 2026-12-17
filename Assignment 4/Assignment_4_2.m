@@ -2,7 +2,7 @@
 clear; clc; close all;
 
 %% Parameters
-l  = 0.195;      % pendulum length [m]
+l  = 0.135;      % pendulum length [m]
 g  = 9.81;       % gravitational acceleration [m/s^2]
 Ts = 0.01;       % sample time [s]
 
@@ -13,12 +13,6 @@ S  = sin(wn*Ts);
 fprintf('wn    = %.4f rad/s\n', wn);
 fprintf('wn*Ts = %.6f rad\n', wn*Ts);
 fprintf('cos   = %.6f, sin = %.6f\n\n', C, S);
-
-%% 2(a) Nonlinear model + Forward Euler (voor de volledigheid)
-% fd(xi,v) = [ x + Ts*v;
-%              theta + (Ts/l)*(xi3 - v*cos(theta));
-%              xi3 + Ts*(-g*sin(theta) - (v/l)*(xi3 - v*cos(theta))*sin(theta)) ]
-% (Deze staat al in de PDF; hier niet nodig voor de numerieke matrices.)
 
 %% 2(b) Forward Euler, linearized at xi*=[x*,0,0]^T, v*=0
 Ad_FE = [ 1,  0,       0;
