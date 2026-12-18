@@ -12,7 +12,6 @@
 
 #include "mecotron.h"          // Include MECOTRON header
 #include <BasicLinearAlgebra.h> // Include BasicLinearAlgebra to make matrix manipulations easier
-using namespace BLA;
 #include "state_estimator.h"    // Include template to make state estimation implementation easier
 
 class Robot : public MECOtron {

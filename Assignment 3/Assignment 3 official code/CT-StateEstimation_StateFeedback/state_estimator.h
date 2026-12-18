@@ -2,7 +2,6 @@
 #define SE_SF_H
 
 #include <BasicLinearAlgebra.h>
-using namespace BLA;
 #include "mecotron.h"
 
 // Add 'float L_val' to the end of the argument list
